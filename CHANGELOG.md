@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### 🐛 Bug Fixes
+
+- **The request form offered the wrong platforms, and submitted ones it never
+  showed** ([#29](https://github.com/XTREEMMAK/ggrequestz/issues/29)). The
+  "Preferred Platforms" boxes were one fixed list of modern platforms, while
+  picking a game silently selected every platform IGDB lists for it. A retro
+  game had no box of its own, and its real platforms went out in the request
+  and the webhook without appearing on the form, so they could not be unticked.
+  The boxes are now the picked game's own platforms. A game on one platform has
+  it ticked; a game on several starts with none ticked and asks you to choose.
+  A title typed in without picking a game still gets the old list.
+
 ## [1.5.1] - 2026-11-17
 
 ### 🔒 Security
