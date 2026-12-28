@@ -21,6 +21,29 @@ export const DEFAULT_GLOBAL_FILTERS = {
 };
 
 /**
+ * Read a setting that holds a JSON list.
+ *
+ * Every reader of these settings calls array methods on them, so anything
+ * that is not a list is read as an empty one. A stored `{}` is valid JSON and
+ * used to get through, and the first `.some()` on it failed the search
+ * endpoints with a 500 once global filtering was on.
+ *
+ * @param {string} value - The stored value
+ * @param {string} label - What the setting is, for the log
+ * @returns {Array}
+ */
+function parseListSetting(value, label) {
+  try {
+    const parsed = JSON.parse(value);
+    if (Array.isArray(parsed)) return parsed;
+    console.warn(`Stored ${label} is not a list, reading it as empty:`, value);
+  } catch (e) {
+    console.warn(`Failed to parse ${label}:`, e);
+  }
+  return [];
+}
+
+/**
  * Get global content filters from system settings
  * @returns {Promise<Object>} Global filter settings
  */
@@ -69,30 +92,24 @@ export async function getGlobalFilters() {
               break;
 
             case "custom_blocks":
-              try {
-                filters.custom_content_blocks = JSON.parse(value);
-              } catch (e) {
-                console.warn("Failed to parse global custom blocks:", e);
-                filters.custom_content_blocks = [];
-              }
+              filters.custom_content_blocks = parseListSetting(
+                value,
+                "global custom blocks",
+              );
               break;
 
             case "excluded_genres":
-              try {
-                filters.excluded_genres = JSON.parse(value);
-              } catch (e) {
-                console.warn("Failed to parse global excluded genres:", e);
-                filters.excluded_genres = [];
-              }
+              filters.excluded_genres = parseListSetting(
+                value,
+                "global excluded genres",
+              );
               break;
 
             case "banned_games":
-              try {
-                filters.banned_games = JSON.parse(value);
-              } catch (e) {
-                console.warn("Failed to parse global banned games:", e);
-                filters.banned_games = [];
-              }
+              filters.banned_games = parseListSetting(
+                value,
+                "global banned games",
+              );
               break;
           }
         }
