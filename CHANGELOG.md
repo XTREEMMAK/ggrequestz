@@ -17,7 +17,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and the webhook without appearing on the form, so they could not be unticked.
   The boxes are now the picked game's own platforms. A game on one platform has
   it ticked; a game on several starts with none ticked and asks you to choose.
-  A title typed in without picking a game still gets the old list.
+  A title typed in without picking a game still gets the old list. Typing over a
+  picked game's title now forgets that game, where the request used to keep
+  its IGDB id.
 
 ## [1.5.1] - 2026-11-17
 
