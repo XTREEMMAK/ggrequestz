@@ -9,6 +9,12 @@
   import { debounce } from '$lib/utils.js';
   import { igdbRequest, submitGameRequest } from '$lib/api.client.js';
   import { getGlobalFilters } from '$lib/globalFilters.js';
+  import {
+    DEFAULT_REQUEST_PLATFORMS,
+    initialPlatformSelection,
+    platformOptionsFor,
+    stillNamesPickedGame
+  } from '$lib/requestPlatforms.js';
   import { toasts } from '$lib/stores/toast.js';
   import { fade, scale } from 'svelte/transition';
   import { cubicOut } from 'svelte/easing';
@@ -27,11 +33,21 @@
   let successTimer = $state(null);
   let errorTimer = $state(null);
   
+  // The picked game's own platforms. Kept apart from selectedGame, which is
+  // cleared when leaving the game tab while the form keeps its contents.
+  const prefilledPlatforms = prefilledGame?.platforms || [];
+  let gamePlatforms = $state(prefilledPlatforms);
+  let platformOptions = $derived(platformOptionsFor(gamePlatforms));
+  // The title as it stood when the game was picked, to notice it being retyped.
+  // Read once, when the form opens with a game already picked.
+  const titleAtOpen = () => prefilledGame?.title || '';
+  let pickedTitle = $state(titleAtOpen());
+
   // Form data - using $state for reactivity
   let gameRequestForm = $state({
     title: prefilledGame?.title || '',
     igdb_id: prefilledGame?.igdb_id || '',
-    platforms: prefilledGame?.platforms || [],
+    platforms: initialPlatformSelection(prefilledPlatforms),
     priority: 'medium',
     description: ''
   });
@@ -61,12 +77,6 @@
     { id: 'game', label: 'Request Game', icon: 'plus' },
     { id: 'update', label: 'Request Update', icon: 'refresh' },
     { id: 'fix', label: 'Report Issue', icon: 'exclamation' }
-  ];
-  
-  const platforms = [
-    'PC (Steam)', 'PC (Epic Games)', 'PC (GOG)', 'PC (Other)',
-    'PlayStation 5', 'PlayStation 4', 'Xbox Series X/S', 'Xbox One',
-    'Nintendo Switch', 'Mobile (iOS)', 'Mobile (Android)'
   ];
   
   const priorities = [
@@ -148,6 +158,18 @@
     }
   }
   
+  // A title typed over a picked game no longer names that game. Without this
+  // the request kept the first game's IGDB id and platform boxes.
+  function handleTitleInput({ detail }) {
+    if (!pickedTitle || stillNamesPickedGame(detail.value, pickedTitle)) return;
+
+    pickedTitle = '';
+    gameRequestForm.igdb_id = '';
+    gameRequestForm.platforms = [];
+    gamePlatforms = [];
+    selectedGame = null;
+  }
+
   function handleGameSearch({ detail }) {
     searchLoading = true;
     debouncedGameSearch(detail.query);
@@ -204,7 +226,9 @@
 
     gameRequestForm.title = game.title;
     gameRequestForm.igdb_id = game.igdb_id;
-    gameRequestForm.platforms = game.platforms || [];
+    pickedTitle = game.title;
+    gamePlatforms = game.platforms || [];
+    gameRequestForm.platforms = initialPlatformSelection(gamePlatforms);
     selectedGame = game; // Store the full game data for background display
     gameSuggestions = [];
   }
@@ -327,6 +351,8 @@
     };
     
     gameSuggestions = [];
+    pickedTitle = '';
+    gamePlatforms = [];
     selectedGame = null; // Clear selected game background
   }
   
@@ -459,6 +485,7 @@
             suggestions={gameSuggestions}
             loading={searchLoading}
             placeholder="Start typing to search for games..."
+            on:input={handleTitleInput}
             on:search={handleGameSearch}
             on:select={handleGameSelect}
             on:clear-suggestions={clearGameSuggestions}
@@ -474,7 +501,7 @@
             Preferred Platforms
           </legend>
           <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
-            {#each platforms as platform}
+            {#each platformOptions as platform (platform)}
               <label class="flex items-center space-x-2 p-2 rounded border border-gray-200 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer transition-colors">
                 <input
                   type="checkbox"
@@ -670,7 +697,7 @@
             class="block w-full rounded-lg border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-blue-500 focus:border-blue-500"
           >
             <option value="">Select platform (optional)</option>
-            {#each platforms as platform}
+            {#each DEFAULT_REQUEST_PLATFORMS as platform}
               <option value={platform}>{platform}</option>
             {/each}
           </select>
