@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### 🐛 Bug Fixes
+
+- **Game search could fail with a 500 once global content filtering was on.**
+  The stored keyword blocks, excluded genres and banned games are read as
+  lists everywhere. A stored value that was valid JSON but not a list, such as
+  `{}`, got through and failed the first search. Such a value is now read as
+  an empty list and logged.
+
 ## [1.5.1] - 2026-11-17
 
 ### 🔒 Security
