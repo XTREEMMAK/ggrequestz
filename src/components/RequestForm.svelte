@@ -12,7 +12,8 @@
   import {
     DEFAULT_REQUEST_PLATFORMS,
     initialPlatformSelection,
-    platformOptionsFor
+    platformOptionsFor,
+    stillNamesPickedGame
   } from '$lib/requestPlatforms.js';
   import { toasts } from '$lib/stores/toast.js';
   import { fade, scale } from 'svelte/transition';
@@ -37,6 +38,10 @@
   const prefilledPlatforms = prefilledGame?.platforms || [];
   let gamePlatforms = $state(prefilledPlatforms);
   let platformOptions = $derived(platformOptionsFor(gamePlatforms));
+  // The title as it stood when the game was picked, to notice it being retyped.
+  // Read once, when the form opens with a game already picked.
+  const titleAtOpen = () => prefilledGame?.title || '';
+  let pickedTitle = $state(titleAtOpen());
 
   // Form data - using $state for reactivity
   let gameRequestForm = $state({
@@ -153,6 +158,18 @@
     }
   }
   
+  // A title typed over a picked game no longer names that game. Without this
+  // the request kept the first game's IGDB id and platform boxes.
+  function handleTitleInput({ detail }) {
+    if (!pickedTitle || stillNamesPickedGame(detail.value, pickedTitle)) return;
+
+    pickedTitle = '';
+    gameRequestForm.igdb_id = '';
+    gameRequestForm.platforms = [];
+    gamePlatforms = [];
+    selectedGame = null;
+  }
+
   function handleGameSearch({ detail }) {
     searchLoading = true;
     debouncedGameSearch(detail.query);
@@ -209,6 +226,7 @@
 
     gameRequestForm.title = game.title;
     gameRequestForm.igdb_id = game.igdb_id;
+    pickedTitle = game.title;
     gamePlatforms = game.platforms || [];
     gameRequestForm.platforms = initialPlatformSelection(gamePlatforms);
     selectedGame = game; // Store the full game data for background display
@@ -333,6 +351,7 @@
     };
     
     gameSuggestions = [];
+    pickedTitle = '';
     gamePlatforms = [];
     selectedGame = null; // Clear selected game background
   }
@@ -466,6 +485,7 @@
             suggestions={gameSuggestions}
             loading={searchLoading}
             placeholder="Start typing to search for games..."
+            on:input={handleTitleInput}
             on:search={handleGameSearch}
             on:select={handleGameSelect}
             on:clear-suggestions={clearGameSuggestions}

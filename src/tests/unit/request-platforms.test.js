@@ -11,6 +11,7 @@ import {
   DEFAULT_REQUEST_PLATFORMS,
   initialPlatformSelection,
   platformOptionsFor,
+  stillNamesPickedGame,
 } from "$lib/requestPlatforms.js";
 
 describe("platformOptionsFor", () => {
@@ -73,5 +74,24 @@ describe("initialPlatformSelection", () => {
         expect(offered).toContain(ticked);
       }
     }
+  });
+});
+
+describe("stillNamesPickedGame", () => {
+  it("holds while the title is the picked game's", () => {
+    expect(stillNamesPickedGame("Sonic CD", "Sonic CD")).toBe(true);
+  });
+
+  it("ignores space around the title", () => {
+    expect(stillNamesPickedGame("Sonic CD ", "Sonic CD")).toBe(true);
+  });
+
+  it.each([
+    ["a longer title", "Sonic CD 2"],
+    ["a shorter title", "Sonic"],
+    ["an emptied box", ""],
+    ["nothing", undefined],
+  ])("fails for %s", (_label, typed) => {
+    expect(stillNamesPickedGame(typed, "Sonic CD")).toBe(false);
   });
 });

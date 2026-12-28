@@ -69,3 +69,21 @@ export function initialPlatformSelection(gamePlatforms) {
   const own = cleanPlatforms(gamePlatforms);
   return own.length === 1 ? own : [];
 }
+
+/**
+ * Whether the title in the box is still the picked game's.
+ *
+ * Typing over a picked game's title asks for something else, so the form has
+ * to forget the game: its IGDB id and its platforms no longer describe the
+ * request.
+ *
+ * @param {unknown} typedTitle - What the title box holds now
+ * @param {unknown} pickedTitle - The title of the game that was picked
+ * @returns {boolean}
+ */
+export function stillNamesPickedGame(typedTitle, pickedTitle) {
+  if (typeof typedTitle !== "string" || typeof pickedTitle !== "string") {
+    return false;
+  }
+  return typedTitle.trim() === pickedTitle.trim();
+}
